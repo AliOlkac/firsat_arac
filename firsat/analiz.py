@@ -58,6 +58,40 @@ def piyasa_hazirla(sessiz=False, yeniden_kur=False):
     return Piyasa(satirlar, model), conn
 
 
+def segment_piyasasi(yollar, sessiz=False):
+    """Ana referansın kapsamadığı bir segment için (ör. 500-850 bin TL, 2005+) piyasa: verilen arabam liste
+    taramalarından kurulur. Her ilan kendisi hariç tutularak (out-of-fold) değerlendirilir. Model önbelleklenir."""
+    import pickle
+    satirlar, pencere, adlar = [], {}, []
+    gorulen = set()
+    for yol in yollar:
+        meta, s = dosya_oku(yol)
+        adlar.append(Path(yol).name.split("arabam-")[-1])
+        for k in meta.get("kapsamlar") or []:
+            lo, hi = k.get("min_fiyat"), k.get("max_fiyat")
+            if lo and hi:
+                a, b = pencere.get(k["kategori"], (lo, hi))
+                pencere[k["kategori"]] = (min(a, lo), max(b, hi))
+        for r in s:
+            if r["ilan_id"] not in gorulen and r.get("yil") and r.get("km") is not None and r.get("fiyat"):
+                gorulen.add(r["ilan_id"])
+                satirlar.append(r)
+    iz = hashlib.sha1((MODEL_SURUM + "|" + "|".join(sorted(adlar))).encode()).hexdigest()[:12]
+    yol_pkl = KOK / "veri" / f"segment-{iz}.pkl"
+    model = None
+    if yol_pkl.exists():
+        try:
+            model = FiyatModeli.yukle(yol_pkl)
+        except Exception:
+            model = None
+    if model is None:
+        if not sessiz:
+            print(f"  Segment fiyat modeli kuruluyor ({len(satirlar)} ilan)...")
+        model = FiyatModeli().kur(satirlar, pencere=pencere)
+        model.kaydet(yol_pkl)
+    return Piyasa(satirlar, model)
+
+
 def _tekille(sonuclar):
     """Aynı aracın tekrar ilanlarını (aynı model, yıl, km, fiyat) teke indirir."""
     gorulen, cikti = set(), []

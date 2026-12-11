@@ -53,6 +53,38 @@ def _link(url):
     return url.replace(",", "%2C")
 
 
+def _uzun_omur_sec(sonuclar, n):
+    """Uzun ömür profili (10-15 yıl binmek için): dayanıklı seri + güvenli şanzıman + makul yaş/km olanlar,
+    ömür puanı ve piyasaya göre ucuzluğa göre sıralanır. Pahalı (piyasanın %2'den fazla üstü) ilanlar çıkar."""
+    from collections import Counter
+    from firsat.omur import SERI_TAVAN, SERI_TAVAN_VARSAYILAN, omur_puani
+    secilen, neden = [], Counter()
+    for s in sonuclar:
+        p, nd = omur_puani(s)
+        if p is None:
+            neden[nd] += 1
+            continue
+        if s.get("agir_hasar") == "var" or any(c >= 15 or k in ("manuel", "kiralik", "kiralik_firma") for k, _, c in s["riskler"]):
+            neden["başlıkta risk"] += 1
+            continue
+        if s["firsat"] < -0.02:
+            neden["piyasanın üstünde fiyat"] += 1
+            continue
+        s["omur_puani"] = p
+        s["omur_sira"] = p + 150 * max(-0.02, min(0.15, s["firsat"] * s["guven"]))
+        secilen.append(s)
+    secilen.sort(key=lambda s: -s["omur_sira"])
+    sayac, cikti = Counter(), []
+    for s in secilen:
+        if sayac[s["seri"]] >= SERI_TAVAN.get(s["seri"], SERI_TAVAN_VARSAYILAN):
+            continue
+        sayac[s["seri"]] += 1
+        cikti.append(s)
+    print(f"  Uzun ömür profili: {len(secilen)} uygun ilan; elenenler: " + ", ".join(f"{k} {v}" for k, v in neden.most_common()))
+    print("  Seçilenler (seri): " + ", ".join(f"{k} {v}" for k, v in Counter(s["seri"] for s in cikti[:n]).most_common()))
+    return cikti[:n]
+
+
 def _ozet_yaz(sonuclar, n=15):
     print(f"\n  {'#':>3} {'Puan':>5} {'Karar':7} {'Fırsat':>7}  Araç")
     for i, s in enumerate(sonuclar[:n], 1):
@@ -77,6 +109,10 @@ def main():
     d.add_argument("dosyalar", nargs="+")
     d.add_argument("--ad", default=None, help="rapor dosya adı (varsayılan: aday-<tarih>)")
     d.add_argument("--n", type=int, default=250, help="genel taramada detaylı taramaya önerilecek ilan sayısı")
+    d.add_argument("--referans", nargs="+", default=None,
+                   help="ana referans yerine bu arabam liste taramalarından kurulan segment piyasası (ör. 500-850 bin TL)")
+    d.add_argument("--profil", choices=["firsat", "uzun-omur"], default="firsat",
+                   help="uzun-omur: satmak için değil 10-15 yıl binmek için; dayanıklı model + fırsat sıralaması")
     a = ap.parse_args()
 
     if a.komut == "kur":
@@ -87,7 +123,10 @@ def main():
         print(f"  {len(eklenen)} dosya referansa eklendi")
         analiz.piyasa_hazirla()
         return
-    piyasa, conn = analiz.piyasa_hazirla()
+    if a.komut == "degerlendir" and a.referans:
+        piyasa, conn = analiz.segment_piyasasi(a.referans), None
+    else:
+        piyasa, conn = analiz.piyasa_hazirla()
     m = piyasa.model
     if a.komut == "durum":
         n = conn.execute("SELECT COUNT(*), SUM(durum='aktif'), SUM(durum='kayboldu') FROM ilan").fetchone()
@@ -155,10 +194,13 @@ def main():
                     ids = {s["ilan_id"] for s in cift}
                     sonuclar = [s for s in sonuclar if s["ilan_id"] not in ids]
                     print(f"  sahibinden'de de ilanda olan (zaten önerilmiş/taranmış) {len(cift)} araç çıkarıldı")
-            sonuclar = [s for s in sonuclar if s["firsat"] * s["guven"] >= (A.ONELEME_TEMIZ_ESIK if not (s["n_boya"] or s["n_degisen"])
-                                                                 else A.ONELEME_BOYALI_ESIK)
-                        and s.get("agir_hasar") != "var"
-                        and not any(c >= 15 or k in ("lpg_sonradan", "manuel", "kiralik", "kiralik_firma") for k, _, c in s["riskler"])][: a.n]
+            if a.profil == "uzun-omur":
+                sonuclar = _uzun_omur_sec(sonuclar, a.n)
+            else:
+                sonuclar = [s for s in sonuclar if s["firsat"] * s["guven"] >= (A.ONELEME_TEMIZ_ESIK if not (s["n_boya"] or s["n_degisen"])
+                                                                     else A.ONELEME_BOYALI_ESIK)
+                            and s.get("agir_hasar") != "var"
+                            and not any(c >= 15 or k in ("lpg_sonradan", "manuel", "kiralik", "kiralik_firma") for k, _, c in s["riskler"])][: a.n]
         _ozet_yaz(sonuclar, 30)
         site_adi = ("Fırsat Listesi" if "arabam" in bilgi["kaynak"] else "Sahibinden") if sahibinden else (
             "arabam" if "arabam" in bilgi["kaynak"] else "Aday")

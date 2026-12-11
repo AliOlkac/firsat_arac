@@ -65,6 +65,17 @@ Dosyalar genelde `/root/.claude/uploads/...` altına gelir. Önce `meta` bölüm
    - Ön elemede daha önce detaylı taranmış (`veri/adaylar/sahibinden-ilanlar-*` ve `arabam-ilanlar-*`) ve fiyatı düşmemiş ilanlar çıkarılır
      (`analiz.onceki_detaylar`); fiyatı düşenler yeniden önerilir. Detaylı dosyaları `veri/adaylar/` içinde tut.
 4. Veritabanı yoksa ilk komut onu `veri/ham/*.json.xz` dosyalarından otomatik kurar (~1 dk). Model `veri/model.pkl` içinde önbelleklenir.
+5. **Segment piyasası ve uzun ömür profili** (2026-12-11, baba için araç): ana referans 2018+ / 1,25-1,85 M TL'yi kapsar.
+   Başka bir segment (ör. 500-850 bin TL, 2005+, il filtreli arabam liste taraması) gelirse fiyat o taramanın kendisinden
+   kurulur: `--referans <liste dosyaları>` (`analiz.segment_piyasasi`, her ilan kendisi hariç tutularak değerlendirilir,
+   model `veri/segment-*.pkl`). "Satmak için değil, 10-15 yıl binmek için" isteğinde `--profil uzun-omur`
+   (`firsat/omur.py`): dayanıklı seri tablosu (Toyota/Honda/Mazda/Mitsubishi/Suzuki > Hyundai/Kia > Egea/Duster/Astra...),
+   yarı otomatik ve riskli otomatikler (DSG, Powershift, EDC, DCT, Nissan CVT) elenir, yaş/km sınırı, seri başına tavan.
+   ```bash
+   python3 firsat.py degerlendir <liste.json...> --referans <liste.json...> --profil uzun-omur --n 180 --ad baba-on-eleme-YYYY-MM-DD
+   ```
+   Detaylı tarama gelince aynı `--referans` ile `degerlendir`. DİKKAT: detaylı ilanın numarası liste taramasında da
+   varsa model liste satırının (boya bilinmiyor, 1 boya varsayımı) tahminini kullanır; boya/tramer farkını ayrıca düşün.
 
 ## Claude incelemesi (atlanmaz)
 
@@ -115,5 +126,6 @@ sayfa varsayılan olarak yalnız notlu ilanları gösterir; "okunmayan ilanları
 - `firsat/rapor.py` HTML şablonu (tek dosya) ve JSON kayıt biçimi
 - `firsat/sorular.py` satıcıya sorulacak tek cümlelik sorular (elle yazılmamışsa)
 - `firsat/eslestir.py` sahibinden marka/seri/paket adlarını arabam adlarına eşleme
+- `firsat/omur.py` uzun ömür (10-15 yıl binmek için) profili: seri dayanıklılık puanı, şanzıman ve yaş/km kuralları
 
 Model sürümünü (`firsat/analiz.py` → `MODEL_SURUM`) özellik/parsing değişikliğinde artır; önbellek yenilenir.

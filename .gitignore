@@ -5,3 +5,4 @@ veri/model.pkl
 __pycache__/
 *.pyc
 raporlar/*-inceleme.txt
+veri/segment-*.pkl
