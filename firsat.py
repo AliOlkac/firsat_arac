@@ -159,7 +159,8 @@ def main():
     elif a.komut == "degerlendir":
         for y in a.dosyalar:
             analiz.aday_dosyasini_sakla(y)
-        sonuclar, bilgi = analiz.adaylari_degerlendir(piyasa, a.dosyalar)
+        ana = analiz.piyasa_hazirla(sessiz=True)[0].model if a.referans else None
+        sonuclar, bilgi = analiz.adaylari_degerlendir(piyasa, a.dosyalar, ana)
         sahibinden = "sahibinden" in bilgi["kaynak"]
         pazar = "pazar" in bilgi["tur"]
         if bilgi["eslesme"]:

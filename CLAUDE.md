@@ -74,8 +74,9 @@ Dosyalar genelde `/root/.claude/uploads/...` altına gelir. Önce `meta` bölüm
    ```bash
    python3 firsat.py degerlendir <liste.json...> --referans <liste.json...> --profil uzun-omur --n 180 --ad baba-on-eleme-YYYY-MM-DD
    ```
-   Detaylı tarama gelince aynı `--referans` ile `degerlendir`. DİKKAT: detaylı ilanın numarası liste taramasında da
-   varsa model liste satırının (boya bilinmiyor, 1 boya varsayımı) tahminini kullanır; boya/tramer farkını ayrıca düşün.
+   Detaylı tarama gelince aynı `--referans` ile `degerlendir`; ilan liste taramasında da varsa boya/değişen/tramer
+   farkı ana modelin katsayılarıyla eklenir (`adaylari_degerlendir(..., ana_model)`). Rapor puanı satış odaklıdır;
+   baba profili için ömür + temizlik + ucuzluk birlikte okunur, notlar buna göre yazılır.
 
 ## Claude incelemesi (atlanmaz)
 
@@ -111,7 +112,7 @@ sayfa varsayılan olarak yalnız notlu ilanları gösterir; "okunmayan ilanları
 
 ## Yayınlama ve teslim
 
-- HTML'i Artifact olarak yayınla (kullanıcı telefondan da bakıyor). Güncel piyasa fırsat listesi şu artifact'ta: https://claude.ai/artifact/7hDqWUBJW8KTrzLk3d17H7 — yeni piyasa raporunu `url` ile bu adrese yayınla (önce `read` et). Hızlı al-sat listesi: https://claude.ai/artifact/WDmzJfbKH9a7ojw1r2cNhJ (aynı şekilde güncelle). Aday değerlendirmeleri için yeni artifact açılabilir (Skoda ön eleme: https://claude.ai/artifact/NzHso4K8PuEKnWjpTUutqV, Superb detay: https://claude.ai/artifact/UVTLnV5xkP5wapgjzabCgf, Octavia detay: https://claude.ai/artifact/LeMYPkFmb98orqSDSimFvC, çok markalı detay 2026-11-08: https://claude.ai/artifact/JN94LgaDuXpqBkojUJksEE, 24 saat detay 2026-11-09: https://claude.ai/artifact/L2SGyMbUt8exBGra5SLpQD, 24 saat detay 2026-11-09 akşam: https://claude.ai/artifact/RZqj7YY76NkirjqXMAgq8f, 24 saat detay 2026-11-11: https://claude.ai/artifact/HW8FUu8X2pcmmFUhKoeNnb, arabam + sahibinden birleşik detay 2026-11-11: https://claude.ai/artifact/VUxqZyf8YZ3uciWhmwoV3Q, birleşik detay 2026-11-12: https://claude.ai/artifact/P2fvojZhDkkg2WGGDhReEe, birleşik detay 2026-11-13: https://claude.ai/artifact/JhWN6WJEkMdFWQ2ccsRMpw, Civic Eco detay 2026-11-13: https://claude.ai/artifact/CkXNau5f3pigdh975jqxZ9).
+- HTML'i Artifact olarak yayınla (kullanıcı telefondan da bakıyor). Güncel piyasa fırsat listesi şu artifact'ta: https://claude.ai/artifact/7hDqWUBJW8KTrzLk3d17H7 — yeni piyasa raporunu `url` ile bu adrese yayınla (önce `read` et). Hızlı al-sat listesi: https://claude.ai/artifact/WDmzJfbKH9a7ojw1r2cNhJ (aynı şekilde güncelle). Aday değerlendirmeleri için yeni artifact açılabilir (Skoda ön eleme: https://claude.ai/artifact/NzHso4K8PuEKnWjpTUutqV, Superb detay: https://claude.ai/artifact/UVTLnV5xkP5wapgjzabCgf, Octavia detay: https://claude.ai/artifact/LeMYPkFmb98orqSDSimFvC, çok markalı detay 2026-11-08: https://claude.ai/artifact/JN94LgaDuXpqBkojUJksEE, 24 saat detay 2026-11-09: https://claude.ai/artifact/L2SGyMbUt8exBGra5SLpQD, 24 saat detay 2026-11-09 akşam: https://claude.ai/artifact/RZqj7YY76NkirjqXMAgq8f, 24 saat detay 2026-11-11: https://claude.ai/artifact/HW8FUu8X2pcmmFUhKoeNnb, arabam + sahibinden birleşik detay 2026-11-11: https://claude.ai/artifact/VUxqZyf8YZ3uciWhmwoV3Q, birleşik detay 2026-11-12: https://claude.ai/artifact/P2fvojZhDkkg2WGGDhReEe, birleşik detay 2026-11-13: https://claude.ai/artifact/JhWN6WJEkMdFWQ2ccsRMpw, Civic Eco detay 2026-11-13: https://claude.ai/artifact/CkXNau5f3pigdh975jqxZ9, baba için uzun ömür detay 2026-12-11: https://claude.ai/artifact/QufJ6ggYuzPcUSx2toKvfd).
 - Kullanıcıya kısa özet ver: kaç ilan tarandı, kaç AL/güçlü aday, ilk 5 araç (fiyat, piyasa değeri, ucuzluk %, Claude notu).
 - Değişiklikleri commit edip geliştirme dalına pushla. `veri/piyasa.db`, `veri/model.pkl`, `*-inceleme.txt` depoya girmez.
 

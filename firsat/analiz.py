@@ -202,13 +202,14 @@ def sahibinden_duzeltmesi(piyasa, eslestirici, sessiz=False):
     return sonuc
 
 
-def adaylari_degerlendir(piyasa, yollar):
+def adaylari_degerlendir(piyasa, yollar, ana_model=None):
     """Aday dosyalarını (arabam ya da sahibinden; detaylı ya da genel tarama) referans piyasaya göre puanlar.
     Adaylar veritabanına EKLENMEZ. (sonuçlar, bilgi) döner; bilgi: kaynaklar, türler, eşleşme sayıları."""
     from collections import Counter
     from .eslestir import Eslestirici
     sonuclar, bilgi = [], {"kaynak": set(), "tur": set(), "eslesme": Counter(), "okunamayan": 0}
     eslestirici, duzeltme = None, None
+    liste = {r["ilan_id"]: r for r in piyasa.satirlar} if ana_model is not None else {}
     for yol in yollar:
         meta, satirlar = dosya_oku(yol)
         bilgi["kaynak"].add(meta["kaynak"])
@@ -226,6 +227,10 @@ def adaylari_degerlendir(piyasa, yollar):
                 if r["eslesme"] in ("paket", "motor", "seri"):
                     r["site_duzeltme"] = duzeltme.get((r["marka"], r["seri"], r.get("motor")),
                                                       duzeltme.get((r["marka"], r["seri"]), 0.0))
+            if ana_model is not None and not r.get("liste_satiri") and r["ilan_id"] in liste:
+                # segment piyasası: ilan liste taramasında da var (boya bilinmiyor varsayımıyla tahmin edilmiş);
+                # detaylı ilanın boya/değişen/tramer farkını ana modelin katsayılarıyla ekle
+                r["site_duzeltme"] = (r.get("site_duzeltme") or 0.0) + ana_model.log_tahmin(r) - ana_model.log_tahmin(liste[r["ilan_id"]])
             sonuclar.append(piyasa.degerlendir(r))
     sonuclar.sort(key=lambda s: -s["puan"])
     return _tekille(sonuclar), bilgi
