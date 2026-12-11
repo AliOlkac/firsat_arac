@@ -39,6 +39,7 @@ NEDEN = {
     "otomatik": "bu markada otomatik = riskli şanzıman (DSG/Powershift/EDC/DCT/CVT)",
     "dct": "2016 sonrası Hyundai/Kia dizel otomatik: 7 ileri DCT",
     "yas": "yaşı ya da km'si 10-15 yıl daha kullanmaya uygun değil",
+    "motor": "uzun ömürde sorunlu küçük turbo benzinli (1.0 EcoBoost/GTDi)",
 }
 
 
@@ -48,6 +49,9 @@ def omur_puani(r):
     if taban is None:
         return None, NEDEN["seri"]
     vites, yakit, yil, km = r.get("vites"), r.get("yakit"), r.get("yil") or 0, r.get("km") or 0
+    model = r.get("model") or ""
+    if r.get("marka") == "Ford" and ("GTDi" in model or "EcoBoost" in model or model.startswith("1.0")):
+        return None, NEDEN["motor"]
     if vites == "Yarı Otomatik":
         return None, NEDEN["yari"]
     if vites == "Otomatik" and r.get("marka") in RISKLI_OTOMATIK:
